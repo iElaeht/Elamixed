@@ -1,6 +1,18 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg: hsl(var(--bg));
+  --color-surface: hsl(var(--surface));
+  --color-surface-elevated: hsl(var(--surface-elevated));
+  --color-text: hsl(var(--text));
+  --color-text-muted: hsl(var(--text-muted));
+  --color-border: hsl(var(--border));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-danger: hsl(var(--danger));
+  --color-success: hsl(var(--success));
+  --radius-md: var(--radius);
+}
 
 :root {
   --radius: 0.5rem;
@@ -67,7 +79,7 @@
   --surface-elevated: 229 15% 31%;
   --text: 222 23% 94%;
   --text-muted: 222 14% 54%;
-  --border: 222 14% 54%;
+  --border: 222 14% 40%;
   --accent: 193 43% 73%;
   --accent-foreground: 229 24% 18%;
   --danger: 356 29% 62%;
@@ -93,9 +105,9 @@
   --bg: 47 91% 97%;
   --surface: 45 56% 93%;
   --surface-elevated: 47 91% 97%;
-  --text: 197 19% 46%;
-  --text-muted: 184 13% 60%;
-  --border: 45 56% 93%;
+  --text: 197 19% 35%;
+  --text-muted: 184 13% 50%;
+  --border: 45 30% 84%;
   --accent: 196 70% 47%;
   --accent-foreground: 47 91% 97%;
   --danger: 5 84% 46%;
