@@ -1,39 +1,57 @@
 "use client"
 
 import { createContext, useContext, useEffect, useState } from "react"
-
-type Theme = "light" | "dark" | "system"
+import { THEMES, type ThemeId, resolveVariant } from "@/config/themes"
 
 const STORAGE_KEY = "elamixed-theme"
 
-function getStoredTheme(): Theme {
+function getStoredTheme(): ThemeId {
   if (typeof window === "undefined") return "system"
   const raw = localStorage.getItem(STORAGE_KEY)
-  return (raw ?? "system") as Theme
-}
-
-function resolveTheme(theme: Theme): "light" | "dark" {
-  if (theme === "system") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
-  }
-  return theme
+  return (raw ?? "system") as ThemeId
 }
 
 const ThemeContext = createContext<{
-  theme: Theme
-  setTheme: (next: Theme) => void
+  theme: ThemeId
+  setTheme: (next: ThemeId) => void
+  themes: typeof THEMES
 } | null>(null)
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(getStoredTheme)
+  const [theme, setTheme] = useState<ThemeId>(getStoredTheme)
 
   useEffect(() => {
-    const resolved = resolveTheme(theme)
-    document.documentElement.classList.toggle("dark", resolved === "dark")
+    const root = document.documentElement
+    const variant = resolveVariant(theme)
+
+    root.setAttribute("data-theme", theme)
+
+    if (variant === "dark") {
+      root.classList.add("dark")
+    } else {
+      root.classList.remove("dark")
+    }
+  }, [theme])
+
+  useEffect(() => {
+    if (theme !== "system") return
+    const media = window.matchMedia("(prefers-color-scheme: dark)")
+    const handler = () => {
+      const root = document.documentElement
+      const variant = resolveVariant("system")
+      root.setAttribute("data-theme", "system")
+      if (variant === "dark") {
+        root.classList.add("dark")
+      } else {
+        root.classList.remove("dark")
+      }
+    }
+    media.addEventListener("change", handler)
+    return () => media.removeEventListener("change", handler)
   }, [theme])
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, themes: THEMES }}>
       {children}
     </ThemeContext.Provider>
   )
