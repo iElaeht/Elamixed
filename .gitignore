@@ -1,0 +1,36 @@
+# Dependencias
+node_modules/
+
+# Build output (Next.js y similares)
+.next/
+
+# Variables de entorno locales
+.env
+.env.local
+.env.*.local
+
+# Almacenamiento y temporales (local-first, ignorados por Git)
+storage/
+tmp/
+temp/
+downloads/
+
+# Partes y sesiones de yt-dlp / ffmpeg
+*.part
+*.ytdl
+*.tmp
+
+# Logs
+*.log
+
+# Archivos multimedia generados
+*.mp4
+*.mkv
+*.webm
+*.mp3
+*.m4a
+*.wav
+*.flac
+
+# Nunca ignorar los marcadores de directorios vacíos
+!.gitkeep
