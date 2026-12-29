@@ -14,5 +14,5 @@ export const DEFAULT_TMP_PREFIX = "elamixed-"
  * Ruta absoluta del directorio temporal, normalizada desde TEMP_DIR.
  */
 export function tempDirRoot(): string {
-  return join(process.cwd(), TEMP_DIR)
+  return join(/*turbopackIgnore: true*/ process.cwd(), TEMP_DIR)
 }

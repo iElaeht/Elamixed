@@ -23,6 +23,9 @@ downloads/
 # Logs
 *.log
 
+# TypeScript build info
+*.tsbuildinfo
+
 # Archivos multimedia generados
 *.mp4
 *.mkv
