@@ -13,7 +13,7 @@ import {
   ImageOff,
   HardDrive,
 } from "lucide-react";
-import { TikTokContentData } from "./TiktokResult";
+import { TikTokContentData } from "./TikTokResult";
 import { useToast } from "@/components/providers/ToastProvider";
 
 interface TikTokVideoResultProps {
@@ -31,14 +31,16 @@ const DOWNLOAD_PROGRESS_DURATION_MS = 8000;
 const SIZE_HEAD_TIMEOUT_MS = 6000;
 const DOWNLOAD_TIMEOUT_MS = 120_000;
 
-function generateRandomId(length = 7): string {
-  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-  let result = "";
-  for (let i = 0; i < length; i += 1) {
-    const idx = Math.floor(Math.random() * chars.length);
-    result += chars[idx];
+function generateHash16(): string {
+  const bytes = new Uint8Array(8);
+  if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
   }
-  return result;
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function sanitizeTitleForFileName(rawTitle?: string): string {
@@ -93,7 +95,6 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
   const downloadAbortRef = useRef<AbortController | null>(null);
   const [prevCover, setPrevCover] = useState<string | null | undefined>(undefined);
 
-  // Reset imageError when cover changes (render phase, not inside an effect)
   if (prevCover !== data.cover && imageError) {
     setPrevCover(data.cover);
     setImageError(false);
@@ -112,10 +113,10 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
     };
   }, []);
 
-  const fallbackIds = useMemo(
+  const fallbackHashes = useMemo(
     () => ({
-      video: generateRandomId(7),
-      audio: generateRandomId(7),
+      video: generateHash16(),
+      audio: generateHash16(),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data]
@@ -134,14 +135,17 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
   const currentFileUrl = activeTab === "video" ? bestVideoUrl : bestAudioUrl;
   const fileExtension = activeTab === "video" ? "mp4" : "mp3";
 
+  const cleanTitle = useMemo(
+    () => sanitizeTitleForFileName(data.title),
+    [data.title]
+  );
+
   const estimatedFileName = useMemo(() => {
-    const cleanTitle = sanitizeTitleForFileName(data.title);
     if (cleanTitle) {
       return `${cleanTitle}.${fileExtension}`;
     }
-    const prefix = activeTab === "video" ? "Ryomixed_video" : "Ryomixed_audioo";
-    return `${prefix}_${fallbackIds[activeTab]}.${fileExtension}`;
-  }, [data.title, activeTab, fileExtension, fallbackIds]);
+    return `${fallbackHashes[activeTab]}.${fileExtension}`;
+  }, [cleanTitle, fileExtension, activeTab, fallbackHashes]);
 
   const initialKnownSize = useMemo(() => {
     const rawSize =
@@ -159,13 +163,11 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
     null
   );
 
-  // Sync fileSizeLabel to initialKnownSize when source changes and no fetch is pending.
   if (!checkingSize && prevFileSizeSource !== initialKnownSize) {
     setPrevFileSizeSource(initialKnownSize);
     setFileSizeLabel(initialKnownSize);
   }
 
-  // Derive whether a HEAD check is needed: only when no known size and a URL exists.
   const shouldCheckSize = !initialKnownSize && Boolean(currentFileUrl);
 
   useEffect(() => {
@@ -197,7 +199,7 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
           }
         }
       } catch {
-        // Fallback silencioso si no se puede leer HEAD o vence el timeout
+        // Fallback silencioso
       } finally {
         window.clearTimeout(timeoutId);
       }
@@ -216,7 +218,6 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
     };
   }, [shouldCheckSize, currentFileUrl]);
 
-  // Barra de progreso con tiempo mientras se descarga el archivo.
   useEffect(() => {
     if (!downloading) return;
 
@@ -243,7 +244,6 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
   );
 
   const handleDirectDownload = async () => {
-    // Si ya hay una descarga en curso, abortarla antes de iniciar una nueva.
     if (downloadAbortRef.current) {
       downloadAbortRef.current.abort();
     }
@@ -257,6 +257,10 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
       });
       return;
     }
+
+    const downloadFileName = cleanTitle
+      ? `${cleanTitle}.${fileExtension}`
+      : `${generateHash16()}.${fileExtension}`;
 
     const controller = new AbortController();
     downloadAbortRef.current = controller;
@@ -272,7 +276,7 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
     try {
       const proxyDownloadUrl = `/api/proxy?url=${encodeURIComponent(
         currentFileUrl
-      )}&filename=${encodeURIComponent(estimatedFileName)}&download=1`;
+      )}&filename=${encodeURIComponent(downloadFileName)}&download=1`;
 
       const downloadController = new AbortController();
       const downloadTimeoutId = window.setTimeout(() => {
@@ -307,7 +311,7 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
       const blobUrl = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = blobUrl;
-      link.download = estimatedFileName;
+      link.download = downloadFileName;
 
       document.body.appendChild(link);
       link.click();
@@ -316,13 +320,12 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
 
       showToast({
         title: "Descarga completada",
-        description: `Se descargó ${estimatedFileName}${
+        description: `Se descargó ${downloadFileName}${
           formattedBlobSize ? ` (${formattedBlobSize})` : ""
         }.`,
         variant: "success",
       });
     } catch (error: unknown) {
-      // Si la descarga fue abortada (nueva descarga o desmontaje), no mostrar toast.
       if (error instanceof DOMException && error.name === "AbortError") {
         return;
       }
@@ -354,7 +357,6 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
 
   return (
     <div className="relative overflow-hidden w-full bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-3xl p-4 sm:p-6 md:p-8 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch transition-colors">
-      {/* Brillo ambiental sutil para separar el card del fondo */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full opacity-20 blur-3xl"
@@ -364,7 +366,6 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
         }}
       />
 
-      {/* Columna izquierda: Vista previa y metadata */}
       <div className="relative z-10 lg:col-span-5 flex flex-col gap-5 justify-between border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)] pb-6 lg:pb-0 lg:pr-8">
         <div className="space-y-3.5 text-left">
           <div className="flex items-start justify-between gap-2">
@@ -393,7 +394,6 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
           </div>
         </div>
 
-        {/* Miniatura 9:16 responsiva */}
         <div className="relative w-40 sm:w-44 md:w-48 mx-auto aspect-[9/16] rounded-2xl overflow-hidden bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-lg flex items-center justify-center">
           {data.cover && !imageError ? (
             <img
@@ -413,9 +413,7 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
         </div>
       </div>
 
-      {/* Columna derecha: Selector de formato, ficha técnica y descarga */}
       <div className="relative z-10 lg:col-span-7 flex flex-col justify-between gap-6">
-        {/* Pestañas Video / Audio */}
         <div className="relative grid grid-cols-2 border-b border-[var(--border-subtle)]/70">
           <button
             type="button"
@@ -447,7 +445,6 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
             <span>Audio (MP3)</span>
           </button>
 
-          {/* Indicador subrayado deslizante */}
           <span
             aria-hidden="true"
             className="pointer-events-none absolute bottom-0 left-0 w-1/2 px-3 transition-transform duration-300 ease-out"
@@ -466,7 +463,6 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
           </span>
         </div>
 
-        {/* Especificaciones */}
         <div className="space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[var(--accent-secondary)] text-xs font-semibold tracking-wide">
@@ -525,7 +521,6 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
             </div>
           </div>
 
-          {/* Nombre estimado */}
           <div className="bg-[var(--bg-elevated)]/80 border border-[var(--border-subtle)] rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <span
@@ -551,7 +546,7 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
             </div>
 
             <span
-              title="Nombre generado automáticamente"
+              title="Hash aleatorio de 16 dígitos cuando no hay título"
               className="shrink-0 inline-flex"
             >
               <Zap className="w-4 h-4 text-[var(--accent-secondary)] opacity-85" />
@@ -559,7 +554,6 @@ export default function TikTokVideoResult({ data }: TikTokVideoResultProps) {
           </div>
         </div>
 
-        {/* Botón de descarga con progressbar y tiempo */}
         <div className="space-y-2">
           <button
             type="button"

@@ -24,51 +24,77 @@ interface ToastProps {
   onDismiss: (id: string) => void;
 }
 
-const VARIANT_CONFIG: Record<
-  ToastVariant,
-  {
-    icon: React.ComponentType<{ className?: string }>;
-    iconColor: string;
-    badgeStyle: string;
-  }
-> = {
+interface VariantStyle {
+  icon: React.ComponentType<{ className?: string }>;
+  iconColor: string;
+  titleColor: string;
+  borderClass: string;
+  role: "alert" | "status";
+}
+
+const VARIANT_STYLES: Record<ToastVariant, VariantStyle> = {
   success: {
     icon: CheckCircle2,
-    iconColor: "text-emerald-500",
-    badgeStyle: "bg-emerald-500/15 border-emerald-500/30",
+    iconColor: "text-emerald-400",
+    titleColor: "text-emerald-400",
+    borderClass: "border-emerald-400/25",
+    role: "status",
   },
   error: {
     icon: AlertCircle,
-    iconColor: "text-[var(--accent)]",
-    badgeStyle: "bg-[var(--accent)]/15 border-[var(--accent)]/30",
+    iconColor: "text-rose-400",
+    titleColor: "text-rose-400",
+    borderClass: "border-rose-400/30",
+    role: "alert",
   },
   warning: {
     icon: AlertTriangle,
-    iconColor: "text-amber-500",
-    badgeStyle: "bg-amber-500/15 border-amber-500/30",
+    iconColor: "text-amber-400",
+    titleColor: "text-amber-400",
+    borderClass: "border-amber-400/25",
+    role: "alert",
   },
   info: {
     icon: Info,
     iconColor: "text-[var(--accent-secondary)]",
-    badgeStyle: "bg-[var(--accent-secondary)]/15 border-[var(--accent-secondary)]/30",
+    titleColor: "text-[var(--text-primary)]",
+    borderClass: "border-[var(--border-subtle)]",
+    role: "status",
   },
 };
 
+function resolveSmartVariant(toast: ToastData): ToastVariant {
+  if (toast.variant !== "info") return toast.variant;
+  const text = `${toast.title} ${toast.description ?? ""}`.toLowerCase();
+  if (/(error|fall[óo]|no se pudo|expir[óo]|inv[áa]lido|bloquead)/.test(text)) {
+    return "error";
+  }
+  if (/(advertencia|aviso|límite|lento|incompleta)/.test(text)) {
+    return "warning";
+  }
+  if (/(completad|descarg[óo]|copiad|listo|guardad)/.test(text)) {
+    return "success";
+  }
+  return "info";
+}
+
 export const Toast: React.FC<ToastProps> = ({ toast, onDismiss }) => {
-  const { icon: Icon, iconColor, badgeStyle } = VARIANT_CONFIG[toast.variant];
+  const effectiveVariant = resolveSmartVariant(toast);
+  const { icon: Icon, iconColor, titleColor, borderClass, role } =
+    VARIANT_STYLES[effectiveVariant];
 
   return (
     <div
-      role="status"
-      className="pointer-events-auto relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-xl text-[var(--text-primary)] shadow-2xl p-4 transition-all duration-300"
+      role={role}
+      className={`pointer-events-auto relative overflow-hidden rounded-2xl border bg-[var(--bg-surface)]/95 backdrop-blur-xl shadow-[0_12px_28px_rgba(0,0,0,0.42)] p-4 transition-all duration-300 ${borderClass}`}
     >
       <div className="flex items-start gap-3">
-        <div className={`p-2 rounded-xl border shrink-0 ${badgeStyle}`}>
-          <Icon className={`w-4 h-4 ${iconColor}`} />
-        </div>
+        <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${iconColor}`} />
 
         <div className="flex-1 min-w-0 pr-1">
-          <p className="text-xs font-bold leading-snug">{toast.title}</p>
+          <p className={`text-xs font-semibold leading-snug ${titleColor}`}>
+            {toast.title}
+          </p>
           {toast.description && (
             <p className="text-[11px] text-[var(--text-muted)] mt-0.5 leading-relaxed">
               {toast.description}

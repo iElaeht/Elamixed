@@ -1,4 +1,4 @@
-export type SupportedPlatform = "tiktok" | "instagram" | "youtube";
+export type SupportedPlatform = "tiktok" | "pinterest" | "instagram" | "youtube";
 
 export interface UrlValidationResult {
   isValid: boolean;
@@ -8,7 +8,7 @@ export interface UrlValidationResult {
   errorDescription?: string;
 }
 
-const ACTIVE_PLATFORMS: SupportedPlatform[] = ["tiktok"];
+const ACTIVE_PLATFORMS: SupportedPlatform[] = ["tiktok", "pinterest"];
 
 const TIKTOK_HOSTS = new Set([
   "tiktok.com",
@@ -16,6 +16,12 @@ const TIKTOK_HOSTS = new Set([
   "m.tiktok.com",
   "vm.tiktok.com",
   "vt.tiktok.com",
+]);
+
+const PINTEREST_HOSTS = new Set([
+  "pinterest.com",
+  "www.pinterest.com",
+  "pin.it",
 ]);
 
 const INSTAGRAM_HOSTS = new Set([
@@ -55,6 +61,7 @@ export function detectPlatform(url: string): SupportedPlatform | null {
 
     const host = parsed.hostname.toLowerCase();
     if (matchesHostSet(host, TIKTOK_HOSTS)) return "tiktok";
+    if (matchesHostSet(host, PINTEREST_HOSTS)) return "pinterest";
     if (matchesHostSet(host, INSTAGRAM_HOSTS)) return "instagram";
     if (matchesHostSet(host, YOUTUBE_HOSTS)) return "youtube";
 
@@ -86,6 +93,10 @@ export function extractCleanUrl(rawInput: string): string | null {
     const isShortTikTok = host === "vm.tiktok.com" || host === "vt.tiktok.com";
 
     if (matchesHostSet(host, TIKTOK_HOSTS) && !isShortTikTok) {
+      return `${parsed.origin}${parsed.pathname}`;
+    }
+
+    if (host !== "pin.it" && matchesHostSet(host, PINTEREST_HOSTS)) {
       return `${parsed.origin}${parsed.pathname}`;
     }
 
@@ -135,7 +146,8 @@ export function validateMediaUrl(rawInput: string): UrlValidationResult {
       cleanUrl,
       platform,
       errorTitle: `${label} estará disponible pronto`,
-      errorDescription: "Por el momento estamos procesando enlaces de TikTok.",
+      errorDescription:
+        "Por el momento estamos procesando enlaces de TikTok y Pinterest.",
     };
   }
 

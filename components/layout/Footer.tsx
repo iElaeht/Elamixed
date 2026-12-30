@@ -7,16 +7,24 @@ import {
   Box,
   Camera,
   CheckCircle2,
+  Film,
   Clock,
   Settings,
 } from "lucide-react";
 import { useCookieConsent } from "@/components/providers/CookieConsentProvider";
 
-const PLATFORMS = [
-  { name: "TikTok (Disponible)", active: true },
-  { name: "Pinterest (Próximamente)", active: false },
-  { name: "YouTube (Próximamente)", active: false },
-  { name: "Instagram (Próximamente)", active: false },
+type PlatformStatusKind = "available" | "video-only" | "soon";
+
+interface PlatformItem {
+  name: string;
+  kind: PlatformStatusKind;
+}
+
+const PLATFORMS: PlatformItem[] = [
+  { name: "TikTok (Disponible)", kind: "available" },
+  { name: "Pinterest (Solo video)", kind: "video-only" },
+  { name: "YouTube (Próximamente)", kind: "soon" },
+  { name: "Instagram (Próximamente)", kind: "soon" },
 ];
 
 const Footer: React.FC = () => {
@@ -44,13 +52,17 @@ const Footer: React.FC = () => {
                   <span
                     key={`${platform.name}-${index}`}
                     className={`text-[11px] font-medium flex items-center gap-1.5 ${
-                      platform.active
-                        ? "text-[var(--accent-secondary)]"
-                        : "text-[var(--text-muted)]"
+                      platform.kind === "available"
+                        ? "text-emerald-400"
+                        : platform.kind === "video-only"
+                          ? "text-[var(--accent-secondary)]"
+                          : "text-[var(--text-muted)]"
                     }`}
                   >
-                    {platform.active ? (
+                    {platform.kind === "available" ? (
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                    ) : platform.kind === "video-only" ? (
+                      <Film className="w-3.5 h-3.5 text-[var(--accent-secondary)] shrink-0" />
                     ) : (
                       <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                     )}
@@ -133,7 +145,7 @@ const Footer: React.FC = () => {
             <button
               type="button"
               onClick={openPreferences}
-              className="mt-2 text-[11px] font-medium underline underline-offset-2 hover:text-[var(--text-primary)] active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1 lg:justify-start"
+              className="group mt-2 text-[11px] font-medium underline underline-offset-2 hover:text-[var(--text-primary)] active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1 lg:justify-start"
             >
               <Settings className="w-3 h-3 shrink-0 transition-transform duration-300 group-hover:rotate-45" />
               Configurar cookies

@@ -24,7 +24,7 @@ interface TikTokResultProps {
   data: TikTokContentData | null | undefined;
 }
 
-const DEFAULT_PAGE_TITLE = "Ryomixed | Oficial Web";
+const DEFAULT_PAGE_TITLE = "ElaMixed | Oficial Web";
 
 export default function TikTokResult({ data }: TikTokResultProps) {
   const isGallery = Boolean(
@@ -35,8 +35,8 @@ export default function TikTokResult({ data }: TikTokResultProps) {
   );
 
   const targetTitle = isGallery
-    ? "TikTok Galería | Ryomixed"
-    : "TikTok Video | Ryomixed";
+    ? "TikTok Galería | ElaMixed"
+    : "TikTok Video | ElaMixed";
 
   const contentKey = useMemo<string>(() => {
     if (!data) return "empty";

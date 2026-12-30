@@ -187,12 +187,15 @@ const Navbar: React.FC<NavProps> = ({ onOpenAbout, onOpenAnuncios }) => {
         rel="noopener noreferrer"
         onClick={closeMobileMenu}
         style={{ animationDelay: "35ms" }}
-        className="elamixed-fade-up flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-colors"
+        className="elamixed-fade-up group flex items-center justify-between px-3.5 py-3 rounded-xl hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] transition-all duration-300 ease-out active:scale-[0.98]"
       >
         <div className="flex items-center gap-3">
-          <GitHubIcon className="w-4 h-4 text-[var(--accent)]" />
+          <GitHubIcon className="w-4 h-4 text-[var(--accent)] transition-transform duration-300 ease-out group-hover:scale-110 group-hover:-rotate-6" />
           <span className="text-xs font-semibold tracking-wide">GitHub</span>
         </div>
+        <span className="text-[11px] text-[var(--text-muted)] transition-transform duration-300 ease-out group-hover:translate-x-0.5">
+          →
+        </span>
       </a>
 
       <button
@@ -322,10 +325,10 @@ const Navbar: React.FC<NavProps> = ({ onOpenAbout, onOpenAnuncios }) => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Repositorio de ElaMixed en GitHub"
-                className="group flex items-center px-3 py-2 rounded-full text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/80 transition-all duration-300"
+                className="group flex items-center px-3 py-2 rounded-full text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/80 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95"
               >
-                <GitHubIcon className="w-4 h-4 text-[var(--accent)] shrink-0 transition-transform duration-300 group-hover:scale-110" />
-                <span className="max-w-0 overflow-hidden opacity-0 -translate-x-1.5 whitespace-nowrap group-hover:max-w-[90px] group-focus-visible:max-w-[90px] group-hover:opacity-100 group-focus-visible:opacity-100 group-hover:translate-x-2 group-focus-visible:translate-x-2 transition-all duration-300 ease-out">
+                <GitHubIcon className="w-4 h-4 text-[var(--accent)] shrink-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 group-hover:-rotate-6" />
+                <span className="max-w-0 overflow-hidden opacity-0 pl-0 whitespace-nowrap group-hover:max-w-[90px] group-focus-visible:max-w-[90px] group-hover:opacity-100 group-focus-visible:opacity-100 group-hover:pl-2 group-focus-visible:pl-2 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
                   GitHub
                 </span>
               </a>

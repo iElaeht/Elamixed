@@ -12,16 +12,14 @@ const ALLOWED_HOSTS = [
   "tiktokv.com",
   "muscdn.com",
   "musical.ly",
+  "pinimg.com",
 ];
 
 const HEAD_TIMEOUT_MS = 10000;
 const GET_TIMEOUT_MS = 25000;
 
-// Límite máximo de tamaño para archivos transmitidos por el proxy (500 MB).
-// Evita que un archivo muy grande agote la memoria del servidor o del cliente.
 const MAX_CONTENT_LENGTH_BYTES = 500 * 1024 * 1024;
 
-// Rate limit simple en memoria por IP (ventana de 60s)
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 45;
 const ipHits = new Map<string, { count: number; resetAt: number }>();
@@ -39,7 +37,6 @@ function getClientIp(request: NextRequest): string {
 function isRateLimited(ip: string): boolean {
   const now = Date.now();
 
-  // Limpieza ligera ocasional de entradas expiradas
   if (ipHits.size > 500) {
     for (const [key, entry] of ipHits.entries()) {
       if (entry.resetAt <= now) {
@@ -104,12 +101,20 @@ function isAllowedMediaUrl(targetUrl: string): URL | null {
 function getUpstreamHeaders(target: URL, rangeHeader?: string | null): Headers {
   const host = target.hostname.toLowerCase();
   const isTikWm = host === "tikwm.com" || host.endsWith(".tikwm.com");
+  const isPinterestMedia =
+    host === "pinimg.com" || host.endsWith(".pinimg.com");
+
+  const referer = isTikWm
+    ? "https://tikwm.com/"
+    : isPinterestMedia
+      ? "https://www.pinterest.com/"
+      : "https://www.tiktok.com/";
 
   const headers = new Headers({
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
     Accept: "*/*",
     "Accept-Language": "es-PE,es;q=0.9,en-US;q=0.8,en;q=0.7",
-    Referer: isTikWm ? "https://tikwm.com/" : "https://www.tiktok.com/",
+    Referer: referer,
   });
 
   if (rangeHeader) {
@@ -120,9 +125,10 @@ function getUpstreamHeaders(target: URL, rangeHeader?: string | null): Headers {
 }
 
 function sanitizeDownloadName(rawName: string | null): string {
-  if (!rawName) return "ryomixed_archivo";
+  if (!rawName) return "elamixed_archivo";
   return (
-    rawName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80) || "ryomixed_archivo"
+    rawName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80) ||
+    "elamixed_archivo"
   );
 }
 
@@ -299,7 +305,6 @@ export async function GET(request: NextRequest) {
     const contentRange = upstream.headers.get("content-range");
     const acceptRanges = upstream.headers.get("accept-ranges");
 
-    // Reject responses whose declared size exceeds the configured limit.
     if (contentLength) {
       const length = Number(contentLength);
       if (!Number.isNaN(length) && length > MAX_CONTENT_LENGTH_BYTES) {

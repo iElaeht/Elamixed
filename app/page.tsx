@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import Navbar from "@/components/layout/navbar";
+import Navbar from "@/components/layout/Navbar";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
-import Footer from "@/components/layout/footer";
-import TiktokResult from "@/components/features/tiktok/TiktokResult";
+import Footer from "@/components/layout/Footer";
+import TikTokResult from "@/components/features/tiktok/TikTokResult";
+import PinterestResult from "@/components/features/pinterest/PinterestResult";
 import { TiktokResultSkeleton } from "@/components/ui/Skeleton";
 import Maintenance from "@/components/layout/Maintenance";
 import { SearchBar } from "@/components/ui/SearchBar";
@@ -14,6 +15,7 @@ import {
   detectPlatform,
   extractCleanUrl,
   validateMediaUrl,
+  type SupportedPlatform,
 } from "@/utils/url-validator";
 import {
   getSearchStatusMessages,
@@ -26,7 +28,7 @@ const IS_DEV_MODE = true;
 const CLIENT_FETCH_TIMEOUT_MS = 25000;
 
 interface MediaResultData {
-  platform: "tiktok";
+  platform: Extract<SupportedPlatform, "tiktok" | "pinterest">;
   type: "video" | "image";
   title: string;
   author: string;
@@ -115,13 +117,10 @@ export default function Home() {
         return;
       }
 
-      // Evita lanzar exactamente la misma petición si ya está en curso
       if (lastSubmittedUrlRef.current === validation.cleanUrl && loading) {
         return;
       }
 
-      // Identificador de esta petición para detectar carreras y descartar
-      // resultados de búsquedas ya obsoletas.
       const requestId = ++requestIdRef.current;
 
       abortControllerRef.current?.abort();
@@ -138,15 +137,12 @@ export default function Home() {
       scrollToResults();
 
       try {
-        const response = await fetch(
-          `/api/${validation.platform}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: validation.cleanUrl }),
-            signal: controller.signal,
-          }
-        );
+        const response = await fetch(`/api/${validation.platform}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: validation.cleanUrl }),
+          signal: controller.signal,
+        });
 
         const rawBody = await response.text();
 
@@ -182,16 +178,16 @@ export default function Home() {
           }
         }
 
+        const platform = validation.platform;
         if (
           responseData.success &&
           responseData.data &&
-          validation.platform === "tiktok"
+          (platform === "tiktok" || platform === "pinterest")
         ) {
-          // Solo aplicar si esta petición sigue siendo la más reciente.
           if (requestId === requestIdRef.current) {
             setMediaData({
               ...responseData.data,
-              platform: "tiktok",
+              platform,
             });
             scrollToResults();
             showToast({
@@ -206,7 +202,6 @@ export default function Home() {
           );
         }
       } catch (error: unknown) {
-        // No mostrar toast de error si la búsqueda fue cancelada por una nueva.
         if (requestId !== requestIdRef.current) {
           return;
         }
@@ -297,7 +292,7 @@ export default function Home() {
             <div className="mb-12">
               <SearchBar
                 value={url}
-                placeholder="Pega link de TikTok..."
+                placeholder="Pega link de TikTok o Pinterest..."
                 loading={loading}
                 statusMessages={activeStatusMessages}
                 progressDurationMs={SEARCH_PROGRESS_DURATION_MS}
@@ -319,7 +314,12 @@ export default function Home() {
               {loading && <TiktokResultSkeleton />}
               {!loading && mediaData?.platform === "tiktok" && (
                 <div className="w-full">
-                  <TiktokResult data={mediaData} />
+                  <TikTokResult data={mediaData as MediaResultData & { platform: "tiktok" }} />
+                </div>
+              )}
+              {!loading && mediaData?.platform === "pinterest" && (
+                <div className="w-full">
+                  <PinterestResult data={mediaData as MediaResultData & { platform: "pinterest" }} />
                 </div>
               )}
             </div>

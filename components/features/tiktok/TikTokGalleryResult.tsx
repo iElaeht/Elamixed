@@ -16,7 +16,7 @@ import {
   Maximize2,
   X,
 } from "lucide-react";
-import { TikTokContentData } from "./TiktokResult";
+import { TikTokContentData } from "./TikTokResult";
 import { useToast } from "@/components/providers/ToastProvider";
 
 interface TikTokGalleryResultProps {
@@ -26,14 +26,16 @@ interface TikTokGalleryResultProps {
 const DOWNLOAD_PROGRESS_DURATION_MS = 8000;
 const PRELOAD_CONCURRENCY = 3;
 
-function generateRandomId(length = 7): string {
-  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-  let result = "";
-  for (let i = 0; i < length; i += 1) {
-    const idx = Math.floor(Math.random() * chars.length);
-    result += chars[idx];
+function generateHash16(): string {
+  const bytes = new Uint8Array(8);
+  if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
   }
-  return result;
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function sanitizeTitleForFileName(rawTitle?: string): string {
@@ -78,19 +80,19 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
   const thumbRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const [prevImages, setPrevImages] = useState<string[] | null>(null);
 
-  const fallbackId = useMemo(
-    () => generateRandomId(7),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data]
+  const cleanTitle = useMemo(
+    () => sanitizeTitleForFileName(data.title),
+    [data.title]
   );
 
-  const baseFileName = useMemo(() => {
-    const cleanTitle = sanitizeTitleForFileName(data.title);
-    if (cleanTitle) return cleanTitle;
-    return activeTab === "images"
-      ? `Ryomixed_galeria_${fallbackId}`
-      : `Ryomixed_audioo_${fallbackId}`;
-  }, [data.title, activeTab, fallbackId]);
+  const fallbackHashes = useMemo(
+    () => ({
+      images: images.map(() => generateHash16()),
+      audio: generateHash16(),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, images.length]
+  );
 
   const activeImageUrl = images[selectedIndex] || "";
   const activeDisplaySrc = activeImageUrl
@@ -99,15 +101,18 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
 
   const estimatedFileName = useMemo(() => {
     if (activeTab === "audio") {
-      return `${baseFileName}.mp3`;
+      return cleanTitle ? `${cleanTitle}.mp3` : `${fallbackHashes.audio}.mp3`;
+    }
+    const imgHash = fallbackHashes.images[selectedIndex] || generateHash16();
+    if (!cleanTitle) {
+      return `${imgHash}.jpg`;
     }
     if (images.length === 1) {
-      return `${baseFileName}.jpg`;
+      return `${cleanTitle}.jpg`;
     }
-    return `${baseFileName}_0${selectedIndex + 1} (${images.length} fotos).jpg`;
-  }, [activeTab, baseFileName, images.length, selectedIndex]);
+    return `${cleanTitle}_0${selectedIndex + 1} (${images.length} fotos).jpg`;
+  }, [activeTab, cleanTitle, fallbackHashes, images.length, selectedIndex]);
 
-  // Carga cada imagen una sola vez por búsqueda con concurrencia limitada y guarda su blob URL en memoria
   useEffect(() => {
     blobUrlsRef.current.forEach((url) => window.URL.revokeObjectURL(url));
     blobUrlsRef.current = [];
@@ -170,8 +175,6 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
     };
   }, [images]);
 
-  // Derive resets from image-list identity instead of setState inside an effect.
-  // When a new gallery lands, reset UI state here (render phase) and let the effect above only preload.
   if (prevImages === null || prevImages.length !== images.length) {
     setActiveTab("images");
     setSelectedIndex(0);
@@ -181,7 +184,6 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
     setPrevImages(images);
   }
 
-  // Bloquea el scroll del body cuando el modal de imagen está abierto
   useEffect(() => {
     if (!isLightboxOpen) {
       document.body.style.overflow = "";
@@ -194,7 +196,6 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
     };
   }, [isLightboxOpen]);
 
-  // Centra suavemente la miniatura activa al cambiar de foto
   useEffect(() => {
     const activeThumb = thumbRefs.current[selectedIndex];
     activeThumb?.scrollIntoView({
@@ -204,7 +205,6 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
     });
   }, [selectedIndex]);
 
-  // Navegación por teclado cuando está abierto el modal de imagen
   useEffect(() => {
     if (!isLightboxOpen) return;
 
@@ -222,8 +222,6 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isLightboxOpen, images.length]);
 
-  // Animated progress is driven by the download handlers (which reset progress in their finally blocks).
-  // No setState here when !downloading to avoid setState-in-effect.
   useEffect(() => {
     if (!downloading) return;
 
@@ -291,7 +289,9 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
       setDownloadProgress(5);
 
       try {
-        const audioFileName = `${baseFileName}.mp3`;
+        const audioFileName = cleanTitle
+          ? `${cleanTitle}.mp3`
+          : `${generateHash16()}.mp3`;
         await triggerSingleFileDownload(audioUrl, audioFileName);
         setDownloadProgress(100);
         showToast({
@@ -330,7 +330,11 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
     setDownloadProgress(5);
 
     try {
-      const singleFileName = `${baseFileName}_${selectedIndex + 1}.jpg`;
+      const singleFileName = cleanTitle
+        ? images.length === 1
+          ? `${cleanTitle}.jpg`
+          : `${cleanTitle}_${selectedIndex + 1}.jpg`
+        : `${generateHash16()}.jpg`;
       await triggerSingleFileDownload(activeImageUrl, singleFileName);
       setDownloadProgress(100);
       showToast({
@@ -367,7 +371,9 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
       for (let i = 0; i < images.length; i += 1) {
         const imgUrl = images[i];
         if (!imgUrl) continue;
-        const fileName = `${baseFileName}_${i + 1}.jpg`;
+        const fileName = cleanTitle
+          ? `${cleanTitle}_${i + 1}.jpg`
+          : `${generateHash16()}.jpg`;
         await triggerSingleFileDownload(imgUrl, fileName);
         downloadedCount += 1;
         setDownloadProgress(Math.min(96, ((i + 1) / images.length) * 96));
@@ -436,7 +442,6 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
             </h2>
           </div>
 
-          {/* Contenedor externo para flechas sin fondo en hover */}
           <div className="group/viewer relative w-full max-w-[260px] sm:max-w-[290px] mx-auto flex items-center justify-center">
             {images.length > 1 && (
               <button
@@ -449,7 +454,6 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
               </button>
             )}
 
-            {/* Imagen principal clickeable para abrir modal */}
             <div
               role="button"
               tabIndex={0}
@@ -515,7 +519,6 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
             )}
           </div>
 
-          {/* Tira de miniaturas con deslizamiento lateral */}
           {images.length > 1 && (
             <div className="flex items-center gap-1.5 max-w-[260px] sm:max-w-[290px] w-full mx-auto">
               <button
@@ -577,7 +580,6 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
 
         {/* Columna derecha: Selector, especificaciones y descarga */}
         <div className="lg:col-span-7 flex flex-col justify-between gap-6 h-full">
-          {/* Pestañas Imágenes / Audio */}
           <div className="grid grid-cols-2 gap-1.5 bg-[var(--bg-elevated)] p-1.5 rounded-2xl border border-[var(--border-subtle)]">
             <button
               type="button"
@@ -626,7 +628,6 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
             </button>
           </div>
 
-          {/* Especificaciones */}
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-[var(--accent-secondary)] text-xs font-semibold tracking-wide">
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
@@ -666,7 +667,6 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
               </div>
             </div>
 
-            {/* Nombre de archivo */}
             <div className="bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <span
@@ -695,7 +695,6 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
             </div>
           </div>
 
-          {/* Acciones de descarga */}
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               type="button"
@@ -761,7 +760,6 @@ export default function TikTokGalleryResult({ data }: TikTokGalleryResultProps) 
         </div>
       </div>
 
-      {/* Modal de vista ampliada (Lightbox) */}
       {isLightboxOpen && activeDisplaySrc && (
         <div
           role="dialog"

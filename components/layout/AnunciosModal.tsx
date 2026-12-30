@@ -7,6 +7,7 @@ import {
   Rocket,
   Palette,
   Layers,
+  Film,
   type LucideIcon,
 } from "lucide-react";
 
@@ -22,6 +23,22 @@ interface UpdateItem {
 }
 
 const UPDATES: UpdateItem[] = [
+  {
+    version: "v2.3.0",
+    date: "30 de Diciembre, 2026",
+    title: "Implementación de Pinterest (Solo Video), UI Inteligente y Pulido",
+    description:
+      "Se habilita la extracción y descarga de videos MP4 públicos desde Pinterest sin galería/carrusel, junto con mejoras en notificaciones, búsqueda dinámica y modales.",
+    highlights: [
+      "Módulo de Pinterest enfocado en video MP4 (eliminación de galería/carrusel y aviso claro en enlaces sin video)",
+      "Toast minimalista con detección automática de estado y títulos en color sin fondos cargados",
+      "SearchBar con placeholder dinámico, iconos de TikTok/Pinterest y detector debajo del input",
+      "Actualización de AboutModal con estado real de Pinterest y limpieza de efectos sin errores de lint",
+    ],
+    type: "feature",
+    icon: Film,
+    accentMode: "primary",
+  },
   {
     version: "v2.2.0",
     date: "30 de Diciembre, 2026",

@@ -4,7 +4,10 @@ export type SearchPlatformKey = SupportedPlatform | "default";
 
 export const SEARCH_PROGRESS_DURATION_MS = 8000;
 
-export const SEARCH_STATUS_BY_PLATFORM: Record<SearchPlatformKey, readonly string[]> = {
+export const SEARCH_STATUS_BY_PLATFORM: Record<
+  SearchPlatformKey,
+  readonly string[]
+> = {
   default: [
     "Verificando enlace...",
     "Extrayendo contenido...",
@@ -13,6 +16,11 @@ export const SEARCH_STATUS_BY_PLATFORM: Record<SearchPlatformKey, readonly strin
   tiktok: [
     "Verificando enlace...",
     "Extrayendo video...",
+    "Preparando descarga...",
+  ],
+  pinterest: [
+    "Verificando pin...",
+    "Extrayendo multimedia...",
     "Preparando descarga...",
   ],
   instagram: [

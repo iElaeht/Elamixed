@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   X,
   ShieldCheck,
@@ -13,6 +13,7 @@ import {
   Coffee,
   Copy,
   Check,
+  Film,
 } from "lucide-react";
 import { useToast } from "@/components/providers/ToastProvider";
 
@@ -100,29 +101,36 @@ const InstagramMark: React.FC<{ className?: string }> = ({
   </svg>
 );
 
-const PLATFORM_STATUS = [
+type PlatformBadgeKind = "available" | "video-only" | "dev";
+
+const PLATFORM_STATUS: Array<{
+  name: string;
+  status: string;
+  kind: PlatformBadgeKind;
+  icon: React.ReactNode;
+}> = [
   {
     name: "TikTok",
     status: "Disponible",
-    active: true,
+    kind: "available",
     icon: <TikTokMark className="w-3.5 h-3.5" />,
   },
   {
     name: "Pinterest",
-    status: "En Desarrollo",
-    active: false,
+    status: "Solo video",
+    kind: "video-only",
     icon: <PinterestMark className="w-3.5 h-3.5" />,
   },
   {
     name: "YouTube",
     status: "En Desarrollo",
-    active: false,
+    kind: "dev",
     icon: <YouTubeMark className="w-3.5 h-3.5" />,
   },
   {
     name: "Instagram",
     status: "En Desarrollo",
-    active: false,
+    kind: "dev",
     icon: <InstagramMark className="w-3.5 h-3.5" />,
   },
 ];
@@ -130,15 +138,24 @@ const PLATFORM_STATUS = [
 export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
   const { showToast } = useToast();
   const [copiedDiscord, setCopiedDiscord] = useState(false);
-  const [wasOpen, setWasOpen] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
 
-  if (!isOpen && wasOpen) {
-    setWasOpen(false);
+  const handleClose = useCallback(() => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
     setCopiedDiscord(false);
-  }
-  if (isOpen && !wasOpen) {
-    setWasOpen(true);
-  }
+    onClose();
+  }, [onClose]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isOpen) {
@@ -149,7 +166,7 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
     document.body.style.overflow = "hidden";
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") handleClose();
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -157,7 +174,7 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
       document.body.style.overflow = "";
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, handleClose]);
 
   const handleCopyDiscord = async () => {
     try {
@@ -168,7 +185,12 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
         description: `Usuario "${CONTACT_INFO.discordId}" copiado al portapapeles.`,
         variant: "success",
       });
-      setTimeout(() => setCopiedDiscord(false), 2500);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedDiscord(false);
+      }, 2500);
     } catch {
       showToast({
         title: `Discord: ${CONTACT_INFO.discordId}`,
@@ -183,7 +205,7 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
   return (
     <div
       className="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-6 bg-black/55 backdrop-blur-md transition-opacity"
-      onClick={onClose}
+      onClick={handleClose}
     >
       <div
         role="dialog"
@@ -225,9 +247,9 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Cerrar información"
-            className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-all cursor-pointer shrink-0"
+            className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] transition-all cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -246,20 +268,18 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
                 <span className="text-[var(--text-primary)] font-semibold">
                   ElaMixed
                 </span>{" "}
-                como un centro multimedia ágil y limpio. Actualmente, nuestra
-                pasarela de{" "}
+                como un centro multimedia ágil y limpio.{" "}
                 <span className="text-[var(--accent)] font-semibold">
                   TikTok
                 </span>{" "}
-                está operativa y optimizada para descargas sin marca de agua y
-                carruseles.
+                está operativo para videos sin marca de agua y carruseles, y{" "}
+                <span className="text-[var(--accent-secondary)] font-semibold">
+                  Pinterest
+                </span>{" "}
+                ya funciona enfocado exclusivamente en videos MP4 públicos.
               </p>
               <p>
                 Las integraciones de{" "}
-                <span className="text-[var(--accent-secondary)] font-semibold">
-                  Pinterest
-                </span>
-                ,{" "}
                 <span className="text-[var(--accent-secondary)] font-semibold">
                   YouTube
                 </span>{" "}
@@ -267,8 +287,8 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
                 <span className="text-[var(--accent)] font-semibold">
                   Instagram
                 </span>{" "}
-                están en fase de desarrollo y reestructuración para ofrecer la
-                misma experiencia sin fricciones en próximas etapas.
+                continúan en desarrollo para sumarse con la misma experiencia
+                directa.
               </p>
             </div>
           </div>
@@ -279,37 +299,44 @@ export default function AboutModal({ isOpen, onClose }: AboutModalProps) {
               Estado de Plataformas
             </h4>
 
-            {PLATFORM_STATUS.map((platform) => (
-              <div
-                key={platform.name}
-                className="flex items-center justify-between gap-2 text-xs py-1"
-              >
-                <span className="text-[var(--text-primary)] font-medium flex items-center gap-2.5 min-w-0">
-                  <span
-                    className="flex h-6 w-6 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shrink-0"
-                    style={{
-                      color: platform.active
-                        ? "var(--accent-secondary)"
-                        : "var(--text-muted)",
-                    }}
-                    aria-hidden="true"
-                  >
-                    {platform.icon}
+            {PLATFORM_STATUS.map((platform) => {
+              const isEnabled = platform.kind !== "dev";
+              return (
+                <div
+                  key={platform.name}
+                  className="flex items-center justify-between gap-2 text-xs py-1"
+                >
+                  <span className="text-[var(--text-primary)] font-medium flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="flex h-6 w-6 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shrink-0"
+                      style={{
+                        color: isEnabled
+                          ? "var(--accent-secondary)"
+                          : "var(--text-muted)",
+                      }}
+                      aria-hidden="true"
+                    >
+                      {platform.icon}
+                    </span>
+                    <span className="truncate">{platform.name}</span>
                   </span>
-                  <span className="truncate">{platform.name}</span>
-                </span>
 
-                {platform.active ? (
-                  <span className="text-emerald-400 font-semibold flex items-center gap-1 text-[11px] shrink-0">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> {platform.status}
-                  </span>
-                ) : (
-                  <span className="text-amber-400/90 font-medium flex items-center gap-1 text-[11px] shrink-0">
-                    <Clock className="w-3.5 h-3.5" /> {platform.status}
-                  </span>
-                )}
-              </div>
-            ))}
+                  {platform.kind === "available" ? (
+                    <span className="text-emerald-400 font-semibold flex items-center gap-1 text-[11px] shrink-0">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> {platform.status}
+                    </span>
+                  ) : platform.kind === "video-only" ? (
+                    <span className="text-[var(--accent-secondary)] font-semibold flex items-center gap-1 text-[11px] shrink-0">
+                      <Film className="w-3.5 h-3.5" /> {platform.status}
+                    </span>
+                  ) : (
+                    <span className="text-amber-400/90 font-medium flex items-center gap-1 text-[11px] shrink-0">
+                      <Clock className="w-3.5 h-3.5" /> {platform.status}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           {/* Tarjetas de Privacidad y Seguridad */}
