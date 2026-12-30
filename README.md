@@ -1,4 +1,4 @@
-# Ryomixed
+# Elamixed
 
 > Descarga contenido de redes sociales de forma rápida y sin marca de agua.
 
@@ -10,7 +10,7 @@
 
 ## Acerca del proyecto
 
-**Ryomixed** es una aplicación web construida con Next.js que permite a los usuarios pegar enlaces de contenido de redes sociales (inicialmente enfocado en TikTok) para obtener una vista previa y descargar el archivo directamente, sin marca de agua.
+**Elamixed** es una aplicación web construida con Next.js que permite a los usuarios pegar enlaces de contenido de redes sociales (inicialmente enfocado en TikTok) para obtener una vista previa y descargar el archivo directamente, sin marca de agua.
 
 El flujo es sencillo: el usuario pega la URL, el sistema valida la plataforma, consulta la API externa correspondiente, muestra una vista previa del contenido y permite descargarlo mediante un proxy seguro que respeta los límites de tamaño y los encabezados de rango.
 
@@ -63,7 +63,7 @@ El flujo es sencillo: el usuario pega la URL, el sistema valida la plataforma, c
 ```bash
 # Clonar el repositorio
 git clone <url-del-repositorio>
-cd Ryomixed
+cd Elamixed
 
 # Instalar dependencias
 npm install
@@ -104,7 +104,7 @@ cp .env.example .env.local
 
 ## Despliegue en Vercel
 
-La forma más sencilla de desplegar Ryomixed es usando [Vercel](https://vercel.com):
+La forma más sencilla de desplegar Elamixed es usando [Vercel](https://vercel.com):
 
 1. Sube el código a un repositorio Git.
 2. Conecta el repositorio en [Vercel](https://vercel.com/new).
