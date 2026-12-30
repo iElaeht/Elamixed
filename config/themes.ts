@@ -1,46 +1,144 @@
 export type ThemeId =
-  | "light"
   | "dark"
-  | "dracula"
-  | "catppuccin"
-  | "nord"
-  | "tokyo-night"
-  | "solarized-light"
-  | "system"
+  | "light"
+  | "catpuccino"
+  | "algodon-de-azucar"
+  | "azul-violaceo-medianoche"
+  | "vibraciones-lofi"
+  | "manzana-mentolada"
+  | "rojo-carmesi"
+  | "resplandor-croma";
 
-export type ThemeVariant = "light" | "dark"
+export type ThemeTone = "light" | "dark";
 
-export interface ThemeEntry {
-  id: ThemeId
-  label: string
-  variant: ThemeVariant
-  preview: string
+export interface ThemeConfig {
+  id: ThemeId;
+  name: string;
+  description: string;
+  tone: ThemeTone;
+  preview: {
+    bg: string;
+    surface: string;
+    accent: string;
+    secondary: string;
+  };
 }
 
-export const THEMES: ThemeEntry[] = [
-  { id: "light", label: "Claro", variant: "light", preview: "hsl(0 0% 100%)" },
-  { id: "dark", label: "Oscuro", variant: "dark", preview: "hsl(222 84% 5%)" },
-  { id: "dracula", label: "Dracula", variant: "dark", preview: "hsl(263 30% 12%)" },
-  { id: "catppuccin", label: "Catppuccin", variant: "dark", preview: "hsl(226 22% 14%)" },
-  { id: "nord", label: "Nord", variant: "dark", preview: "hsl(223 27% 12%)" },
-  { id: "tokyo-night", label: "Tokyo Night", variant: "dark", preview: "hsl(239 43% 11%)" },
-  { id: "solarized-light", label: "Solarized Light", variant: "light", preview: "hsl(47 18% 97%)" },
-  { id: "system", label: "Sistema", variant: "light", preview: "hsl(222 84% 5%)" },
-]
+export const DEFAULT_THEME: ThemeId = "light";
+export const THEME_STORAGE_KEY = "ryomixed-theme";
 
-export function getThemeById(id: ThemeId): ThemeEntry | undefined {
-  return THEMES.find((t) => t.id === id)
-}
+export const THEMES: ThemeConfig[] = [
+  {
+    id: "dark",
+    name: "Dark",
+    description: "Oscuro clásico con acento carmesí",
+    tone: "dark",
+    preview: {
+      bg: "#0b0d10",
+      surface: "#12161c",
+      accent: "#ff2e55",
+      secondary: "#2dd4bf",
+    },
+  },
+  {
+    id: "light",
+    name: "Light",
+    description: "Limpio y luminoso con acento azul",
+    tone: "light",
+    preview: {
+      bg: "#f8fafc",
+      surface: "#ffffff",
+      accent: "#2563eb",
+      secondary: "#0ea5e9",
+    },
+  },
+  {
+    id: "catpuccino",
+    name: "Catpuccino",
+    description: "Crema cálido con tonos café y canela",
+    tone: "light",
+    preview: {
+      bg: "#f5efe6",
+      surface: "#fbf7f2",
+      accent: "#b47b56",
+      secondary: "#8c5a3c",
+    },
+  },
+  {
+    id: "algodon-de-azucar",
+    name: "Algodón de azúcar",
+    description: "Pastel lila y rosa suave",
+    tone: "light",
+    preview: {
+      bg: "#f7ecfb",
+      surface: "#fdf7ff",
+      accent: "#ec4899",
+      secondary: "#a855f7",
+    },
+  },
+  {
+    id: "azul-violaceo-medianoche",
+    name: "Azul violáceo medianoche",
+    description: "Índigo profundo con acentos violeta",
+    tone: "dark",
+    preview: {
+      bg: "#110f24",
+      surface: "#181533",
+      accent: "#8b5cf6",
+      secondary: "#6366f1",
+    },
+  },
+  {
+    id: "vibraciones-lofi",
+    name: "Vibraciones Lofi",
+    description: "Crepúsculo malva con melocotón y lavanda",
+    tone: "dark",
+    preview: {
+      bg: "#21172b",
+      surface: "#2c1f3a",
+      accent: "#e07a5f",
+      secondary: "#c77dff",
+    },
+  },
+  {
+    id: "manzana-mentolada",
+    name: "Manzana mentolada",
+    description: "Menta fresca con acento esmeralda",
+    tone: "light",
+    preview: {
+      bg: "#e5f6ec",
+      surface: "#f4fbf7",
+      accent: "#10b981",
+      secondary: "#059669",
+    },
+  },
+  {
+    id: "rojo-carmesi",
+    name: "Rojo carmesí",
+    description: "Oscuro rubí con acento carmesí intenso",
+    tone: "dark",
+    preview: {
+      bg: "#170b0e",
+      surface: "#221015",
+      accent: "#f43f5e",
+      secondary: "#fb7185",
+    },
+  },
+  {
+    id: "resplandor-croma",
+    name: "Resplandor croma",
+    description: "Sombra iridiscente con destellos violeta y cian",
+    tone: "dark",
+    preview: {
+      bg: "#141024",
+      surface: "#1e1736",
+      accent: "#c084fc",
+      secondary: "#38bdf8",
+    },
+  },
+];
 
-export function isSystemTheme(id: ThemeId): boolean {
-  return id === "system"
-}
-
-export function resolveVariant(themeId: ThemeId): ThemeVariant {
-  const theme = getThemeById(themeId)
-  if (!theme) return "light"
-  if (theme.id === "system") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
-  }
-  return theme.variant
+export function isValidThemeId(value: string | null | undefined): value is ThemeId {
+  if (!value) return false;
+  return THEMES.some((theme) => theme.id === value);
 }
